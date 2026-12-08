@@ -76,6 +76,7 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IFlashcardSetService, FlashcardSetService>();
 builder.Services.AddScoped<IFolderService, FolderService>();
 builder.Services.AddScoped<IClassService, ClassService>();
+builder.Services.AddHttpClient<GeminiService>();
 // --- END ---
 
 var app = builder.Build();

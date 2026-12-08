@@ -1,10 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- <RootNamespace>Memora</RootNamespace> -->
+    <UserSecretsId>bc1d644c-97ac-44b3-9ce6-5dd8cf55b2e4</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
