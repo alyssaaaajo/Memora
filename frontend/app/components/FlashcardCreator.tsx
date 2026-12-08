@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import styles from "./createFlashcard.module.css";
 import { auth } from "../../initializeFirebase"; 
 import { useRouter } from "next/navigation";
-import { Globe, Lock, Trash2, Plus } from "lucide-react"; 
+import { Globe, Lock, Trash2, Plus, Search } from "lucide-react"; 
 
 interface Card {
   id: number;
@@ -35,7 +35,9 @@ export default function FlashcardCreator({ role }: FlashcardCreatorProps) {
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+  const [lookupLoading, setLookupLoading] = useState<number | null>(null);
+  const [lookupErrors, setLookupErrors] = useState<Record<number, string>>({});
+
   const dragItem = useRef<number | null>(null);
   const dragOverItem = useRef<number | null>(null);
   const [dragEnabled, setDragEnabled] = useState(false); 
@@ -62,6 +64,62 @@ export default function FlashcardCreator({ role }: FlashcardCreatorProps) {
       )
     );
   };
+
+  const lookupDefinition = async (id: number, term: string) => {
+  const word = term.trim();
+
+  setLookupErrors((prev) => ({
+    ...prev,
+    [id]: "",
+  }));
+
+  if (!word) {
+    setLookupErrors((prev) => ({
+      ...prev,
+      [id]: "Please enter a term first.",
+    }));
+    return;
+  }
+
+  setLookupLoading(id);
+
+  try {
+    const response = await fetch(
+      `http://localhost:5261/api/dictionary?word=${encodeURIComponent(word)}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "No definition found."
+      );
+    }
+
+    if (typeof data.definition !== "string" || !data.definition.trim()) {
+      throw new Error("No definition found.");
+    }
+
+    setCards((prev) =>
+      prev.map((card) =>
+        card.id === id && card.term.trim() === word
+          ? { ...card, definition: data.definition }
+          : card
+      )
+    );
+
+  } catch (err) {
+    setLookupErrors((prev) => ({
+      ...prev,
+      [id]: err instanceof Error
+        ? err.message
+        : "Unable to retrieve definition.",
+    }));
+
+  } finally {
+    setLookupLoading(null);
+  }
+};
 
   const removeCard = (id: number) => {
     setCards((prev) => prev.filter((card) => card.id !== id));
@@ -287,7 +345,32 @@ export default function FlashcardCreator({ role }: FlashcardCreatorProps) {
                       disabled={isReordering}
                       rows={1} // Start small
                     />
-                    <span className={styles.fieldLabel}>Term</span>
+                    <div className={styles.dictionaryActions}>
+                      <span className={styles.fieldLabel}>Term</span>
+
+                      <button
+                        type="button"
+                        className={styles.lookupBtn}
+                        onClick={() => lookupDefinition(card.id, card.term)}
+                        disabled={
+                          isReordering ||
+                          isLoading ||
+                          lookupLoading !== null
+                        }
+                      >
+                        <Search size={14} />
+
+                        {lookupLoading === card.id
+                          ? "Looking up..."
+                          : "Lookup"}
+                      </button>
+                    </div>
+
+                    {lookupErrors[card.id] && (
+                      <p className={styles.lookupError} role="alert">
+                        {lookupErrors[card.id]}
+                      </p>
+                    )}
                   </div>
                   <div className={styles.fieldGroup}>
                     {/* CHANGED TO TEXTAREA FOR AUTO-GROW */}
@@ -299,7 +382,7 @@ export default function FlashcardCreator({ role }: FlashcardCreatorProps) {
                         updateCard(card.id, "definition", e.target.value);
                         autoResize(e); // Trigger auto-resize
                       }}
-                      disabled={isReordering}
+                      disabled={isReordering || lookupLoading === card.id}
                       rows={1}
                     />
                     <span className={styles.fieldLabel}>Definition</span>
@@ -313,7 +396,7 @@ export default function FlashcardCreator({ role }: FlashcardCreatorProps) {
             <button type="button" className={styles.secondaryAction} onClick={() => router.back()}>
               Cancel
             </button>
-            <button type="submit" className={styles.primaryAction} disabled={isLoading}>
+            <button type="submit" className={styles.primaryAction} disabled={isLoading || lookupLoading !== null}>
               {isLoading ? "Saving..." : "Save deck"}
             </button>
           </div>

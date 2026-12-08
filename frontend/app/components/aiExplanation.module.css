@@ -1,0 +1,209 @@
+.container {
+  width: 700px;
+  max-width: 95%;
+  margin-top: 24px;
+  margin-bottom: 40px;
+  box-sizing: border-box;
+}
+
+.toggleButton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 20px;
+  background: #faeaf6;
+  border: 1px solid #d5a9cc;
+  border-radius: 14px;
+  color: #4a1942;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.toggleButton:hover {
+  background: #f5dfef;
+  box-shadow: 0 3px 10px rgba(74, 25, 66, 0.08);
+}
+
+.toggleButton:focus-visible,
+.retryButton:focus-visible {
+  outline: 2px solid #92528b;
+  outline-offset: 3px;
+}
+
+.buttonContent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.buttonContent svg {
+  color: #92528b;
+}
+
+.panel {
+  margin-top: 12px;
+  padding: 24px;
+  background: #fff8fd;
+  border: 1px solid #ecd4e6;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(74, 25, 66, 0.06);
+  animation: fadeIn 0.25s ease;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ead6e5;
+}
+
+.tutorTitle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #4a1942;
+}
+
+.tutorTitle svg {
+  color: #92528b;
+}
+
+.poweredBy {
+  font-size: 11px;
+  font-weight: 500;
+  color: #94658c;
+  background: #f4e2ef;
+  padding: 6px 10px;
+  border-radius: 20px;
+}
+
+.explanation {
+  padding-top: 20px;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #4a1942;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.loadingContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 35px 15px;
+  color: #92528b;
+  text-align: center;
+}
+
+.loadingContainer p {
+  margin: 14px 0 5px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.loadingContainer span {
+  font-size: 12px;
+  color: #9e7496;
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+.errorContainer {
+  padding: 20px 0;
+  color: #a83250;
+  font-size: 14px;
+}
+
+.retryButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  background: #4a1942;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.retryButton:hover {
+  background: #69265e;
+}
+
+.retryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.disclaimer {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #ead6e5;
+  color: #94728d;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .panel {
+    padding: 16px;
+  }
+
+  .explanation {
+    font-size: 14px;
+  }
+
+  .tutorTitle {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .spinner {
+    animation: none;
+  }
+
+  .toggleButton {
+    transition: none;
+  }
+}
