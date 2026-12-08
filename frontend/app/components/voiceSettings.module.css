@@ -1,0 +1,155 @@
+.container {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.settingsButton {
+  width: 46px;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background-color: #faeaf6;
+  color: #92528b;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.settingsButton:hover {
+  background-color: #f1d7e9;
+  transform: scale(1.05);
+}
+
+.settingsButton:active {
+  transform: scale(0.95);
+}
+
+.activeButton {
+  background-color: #b47bad;
+  color: white;
+}
+
+.activeButton:hover {
+  background-color: #a76da0;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 240px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 16px;
+  background-color: #fff8fd;
+  border: 1px solid #e8cce2;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(74, 25, 66, 0.14);
+  z-index: 100;
+  animation: appear 0.18s ease-out;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #4a1942;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.header svg {
+  color: #92528b;
+}
+
+.divider {
+  height: 1px;
+  background-color: #ead5e5;
+  margin: 13px 0;
+}
+
+.voiceOption {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 5px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background-color: transparent;
+  color: #4a1942;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.voiceOption:hover {
+  background-color: #faeaf6;
+}
+
+.selected {
+  background-color: #f1d7e9;
+  border-color: #dfb9d8;
+}
+
+.radioCircle {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1.5px solid #b47bad;
+  border-radius: 50%;
+}
+
+.selected .radioCircle {
+  background-color: #b47bad;
+  color: white;
+}
+
+.optionLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.optionLabel small {
+  font-size: 10px;
+  color: #9e7496;
+}
+
+.description {
+  color: #9e7496;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 12px 0 0;
+}
+
+.settingsButton:focus-visible,
+.voiceOption:focus-visible {
+  outline: 2px solid #92528b;
+  outline-offset: 3px;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -1,0 +1,33 @@
+
+.speakButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 50%;
+  background-color: #f1d7e9;
+  color: #4a1942;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.speakButton:hover {
+  background-color: #e5b8da;
+  transform: scale(1.05);
+}
+
+.speakButton:active {
+  transform: scale(0.95);
+}
+
+.speakButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.speakButton:focus-visible {
+  outline: 2px solid #4a1942;
+  outline-offset: 3px;
+}
