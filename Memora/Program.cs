@@ -76,7 +76,13 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IFlashcardSetService, FlashcardSetService>();
 builder.Services.AddScoped<IFolderService, FolderService>();
 builder.Services.AddScoped<IClassService, ClassService>();
+builder.Services.AddHttpClient<IDictionaryService, DictionaryService>(
+    client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(10);
+    });
 builder.Services.AddHttpClient<GeminiService>();
+
 // --- END ---
 
 var app = builder.Build();
