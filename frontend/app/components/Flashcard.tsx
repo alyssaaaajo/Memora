@@ -1,138 +1,261 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Music2 } from "lucide-react";
+import { auth } from "../../initializeFirebase";
 
 // TTS INTEGRATION
 import SpeakButton from "./SpeakButton";
+import VoiceSettings from "./VoiceSettings";
+
 import {
   speakText,
   stopSpeech,
+  type VoiceGender,
 } from "../../services/speechService";
+
+interface Flashcard {
+  id: string;
+  term: string;
+  definition: string;
+}
 
 export default function FlashcardPage() {
   const { id } = useParams();
   const setId = id as string;
 
-  const [cards, setCards] = useState<any[]>([]);
+  const [cards, setCards] = useState<Flashcard[]>([]);
   const [setName, setSetName] = useState("");
   const [current, setCurrent] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  // TTS: Automatic reading mode
+  // Automatic reading mode
   const [autoRead, setAutoRead] = useState(false);
 
-  /** Fetch cards from backend API */
-  const fetchCards = async () => {
-    const res = await fetch(
-      `http://localhost:5261/api/flashcardsets/${setId}/cards`,
-      {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      }
-    );
+  // Voice preference
+  const [voiceGender, setVoiceGender] =
+    useState<VoiceGender>("female");
 
-    if (!res.ok) {
-      console.error("Failed to fetch cards");
-      return;
-    }
+  const touchStartX = useRef(0);
 
-    const data = await res.json();
-
-    const normalized = data.map((c: any) => ({
-      id: c.cardId || c.id,
-      term: c.term,
-      definition: c.definition,
-    }));
-
-    setCards(normalized);
-    setLoading(false);
-  };
-
-  /** Fetch set info */
-  const fetchSetInfo = async () => {
-    const res = await fetch(
-      `http://localhost:5261/api/flashcardsets/${setId}`,
-      {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      }
-    );
-
-    if (!res.ok) {
-      console.error("Failed to fetch set info");
-      return;
-    }
-
-    const data = await res.json();
-    setSetName(data.name || data.title || "Flashcards");
-  };
-
+  /** Load saved voice preference */
   useEffect(() => {
-    fetchCards();
-    fetchSetInfo();
+    try {
+      const savedVoice = localStorage.getItem(
+        "memora-voice-preference"
+      );
 
-    // TTS: Stop audio when leaving the page
-    return () => {
-      stopSpeech();
-    };
+      if (
+        savedVoice === "male" ||
+        savedVoice === "female"
+      ) {
+        setVoiceGender(savedVoice);
+      }
+    } catch {
+      // Continue using the default preference
+    }
   }, []);
 
-  const nextCard = () => {
-    stopSpeech();
+  /** Change and save voice preference */
+  const changeVoice = (gender: VoiceGender) => {
+    if (gender === voiceGender) return;
 
+    stopSpeech();
+    setVoiceGender(gender);
+
+    try {
+      localStorage.setItem(
+        "memora-voice-preference",
+        gender
+      );
+    } catch {
+      // Voice selection still works for this session
+    }
+  };
+
+  /** Fetch flashcards and set information */
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchFlashcards = async () => {
+      setLoading(true);
+      setError("");
+      setCurrent(0);
+      setFlipped(false);
+      setCards([]);
+
+      try {
+        await auth.authStateReady();
+
+        const user = auth.currentUser;
+
+        if (!user) {
+          throw new Error("Please log in first.");
+        }
+
+        const token = await user.getIdToken();
+
+        const headers = {
+          Authorization: `Bearer ${token}`,
+        };
+
+        const [cardsResponse, setResponse] =
+          await Promise.all([
+            fetch(
+              `http://localhost:5261/api/flashcardsets/${setId}/cards`,
+              {
+                headers,
+                signal: controller.signal,
+              }
+            ),
+            fetch(
+              `http://localhost:5261/api/flashcardsets/${setId}`,
+              {
+                headers,
+                signal: controller.signal,
+              }
+            ),
+          ]);
+
+        if (!cardsResponse.ok) {
+          throw new Error("Failed to fetch flashcards.");
+        }
+
+        const data = await cardsResponse.json();
+
+        const normalized = data.map(
+          (c: {
+            cardId?: string;
+            id?: string;
+            term: string;
+            definition: string;
+          }) => ({
+            id: c.cardId || c.id || "",
+            term: c.term,
+            definition: c.definition,
+          })
+        );
+
+        if (controller.signal.aborted) return;
+
+        setCards(normalized);
+
+        if (setResponse.ok) {
+          const setData = await setResponse.json();
+
+          if (controller.signal.aborted) return;
+
+          setSetName(
+            setData.name ||
+              setData.title ||
+              "Flashcards"
+          );
+        } else {
+          setSetName("Flashcards");
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load flashcards."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void fetchFlashcards();
+
+    return () => {
+      controller.abort();
+      stopSpeech();
+    };
+  }, [setId]);
+
+  /** Navigate to next card */
+  const nextCard = () => {
+    if (cards.length === 1 && !flipped) return;
+
+    stopSpeech();
     setFlipped(false);
+
     setCurrent((prev) =>
       prev + 1 < cards.length ? prev + 1 : 0
     );
   };
 
+  /** Navigate to previous card */
   const prevCard = () => {
-    stopSpeech();
+    if (cards.length === 1 && !flipped) return;
 
+    stopSpeech();
     setFlipped(false);
+
     setCurrent((prev) =>
       prev - 1 >= 0 ? prev - 1 : cards.length - 1
     );
   };
 
+  /** Shuffle flashcards */
   const shuffleCards = () => {
     stopSpeech();
-
     setFlipped(false);
     setCurrent(0);
-    setCards([...cards].sort(() => Math.random() - 0.5));
+
+    const shuffled = [...cards];
+
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+
+      [shuffled[i], shuffled[j]] = [
+        shuffled[j],
+        shuffled[i],
+      ];
+    }
+
+    setCards(shuffled);
   };
 
-  // TTS: Stop audio when flipping the flashcard
+  /** Flip flashcard */
   const handleFlip = () => {
     stopSpeech();
     setFlipped((prev) => !prev);
   };
 
-  /** SWIPE HANDLER */
-  let touchStartX = 0;
-
-  const handleTouchStart = (e: any) => {
-    touchStartX = e.touches[0].clientX;
+  /** Swipe handlers */
+  const handleTouchStart = (
+    e: React.TouchEvent<HTMLDivElement>
+  ) => {
+    touchStartX.current = e.touches[0].clientX;
   };
 
-  const handleTouchEnd = (e: any) => {
-    const dist = e.changedTouches[0].clientX - touchStartX;
+  const handleTouchEnd = (
+    e: React.TouchEvent<HTMLDivElement>
+  ) => {
+    const dist =
+      e.changedTouches[0].clientX -
+      touchStartX.current;
 
     if (dist > 50) prevCard();
     if (dist < -50) nextCard();
   };
 
-  // TTS: Automatically read the visible flashcard
+  /** Automatically read using selected voice */
   useEffect(() => {
-    if (!autoRead || loading || cards.length === 0) {
+    if (
+      !autoRead ||
+      loading ||
+      error ||
+      cards.length === 0
+    ) {
       return;
     }
 
@@ -145,18 +268,26 @@ export default function FlashcardPage() {
       : card.definition;
 
     try {
-      speakText(text);
-    } catch (error) {
-      console.error("Auto Read failed:", error);
+      speakText(text, voiceGender);
+    } catch (err) {
+      console.error("Auto Read failed:", err);
       setAutoRead(false);
     }
 
     return () => {
       stopSpeech();
     };
-  }, [autoRead, current, flipped, cards, loading]);
+  }, [
+    autoRead,
+    current,
+    flipped,
+    cards,
+    loading,
+    error,
+    voiceGender,
+  ]);
 
-  // TTS: Select reading mode
+  /** Change reading mode */
   const changeReadingMode = (enabled: boolean) => {
     if (autoRead === enabled) return;
 
@@ -164,30 +295,36 @@ export default function FlashcardPage() {
     setAutoRead(enabled);
   };
 
-  if (loading) return <p>Loading flashcards...</p>;
+  if (loading) {
+    return <p>Loading flashcards...</p>;
+  }
 
-  if (cards.length === 0)
+  if (error) {
+    return <p style={{ color: "red" }}>{error}</p>;
+  }
+
+  if (cards.length === 0) {
     return <p>No flashcards available.</p>;
+  }
 
   const currentCard = cards[current];
-  const progress = ((current + 1) / cards.length) * 100;
+
+  const progress =
+    ((current + 1) / cards.length) * 100;
 
   return (
-    <div
-      style={pageWrapper}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
+    <div style={pageWrapper}>
       <h2 style={title}>{setName}</h2>
 
-      {/* TTS: BUBBLE TOGGLE */}
+      {/* READING CONTROLS */}
       <div style={autoReadContainer}>
+
+        {/* SILENT / AUTO READ TOGGLE */}
         <div
           style={bubbleToggle}
           role="group"
           aria-label="Reading mode"
         >
-          {/* Animated sliding bubble */}
           <motion.div
             aria-hidden="true"
             style={activeBubble}
@@ -201,7 +338,6 @@ export default function FlashcardPage() {
             }}
           />
 
-          {/* Silent Mode */}
           <button
             type="button"
             aria-pressed={!autoRead}
@@ -217,7 +353,6 @@ export default function FlashcardPage() {
             Silent
           </button>
 
-          {/* Auto Read Mode */}
           <button
             type="button"
             aria-pressed={autoRead}
@@ -234,9 +369,15 @@ export default function FlashcardPage() {
             <Music2 size={15} aria-hidden="true" />
           </button>
         </div>
+
+        {/* VOICE SETTINGS — RIGHT OF TOGGLE */}
+        <VoiceSettings
+          voiceGender={voiceGender}
+          onVoiceChange={changeVoice}
+        />
       </div>
 
-      {/* Progress Bar */}
+      {/* PROGRESS BAR */}
       <div style={progressBarContainer}>
         <div
           style={{
@@ -252,11 +393,11 @@ export default function FlashcardPage() {
 
       {/* FLASHCARD CONTAINER */}
       <div style={flashcardContainer}>
-
-        {/* FLASHCARD */}
         <motion.div
           style={flashcard}
           onClick={handleFlip}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
           animate={{ rotateY: flipped ? 180 : 0 }}
           transition={{ duration: 0.4 }}
         >
@@ -275,7 +416,7 @@ export default function FlashcardPage() {
           )}
         </motion.div>
 
-        {/* TTS: MANUAL SPEAKER BUTTON */}
+        {/* MANUAL SPEAKER BUTTON */}
         <div style={speakerPosition}>
           <SpeakButton
             text={
@@ -283,22 +424,34 @@ export default function FlashcardPage() {
                 ? currentCard.term
                 : currentCard.definition
             }
+            voiceGender={voiceGender}
           />
         </div>
-
       </div>
 
-      {/* CONTROLS */}
+      {/* NAVIGATION CONTROLS */}
       <div style={buttonRow}>
-        <button style={btn} onClick={prevCard}>
+        <button
+          type="button"
+          style={btn}
+          onClick={prevCard}
+        >
           ⟵ Previous
         </button>
 
-        <button style={btn} onClick={shuffleCards}>
+        <button
+          type="button"
+          style={btn}
+          onClick={shuffleCards}
+        >
           🔀 Shuffle
         </button>
 
-        <button style={btn} onClick={nextCard}>
+        <button
+          type="button"
+          style={btn}
+          onClick={nextCard}
+        >
           Next ⟶
         </button>
       </div>
@@ -315,6 +468,7 @@ const pageWrapper = {
   flexDirection: "column" as const,
   alignItems: "center",
   paddingTop: 40,
+  paddingBottom: 20,
 };
 
 const title = {
@@ -323,13 +477,13 @@ const title = {
   fontWeight: 700,
 };
 
-// Flashcard and speaker container
 const flashcardContainer = {
   position: "relative" as const,
+  width: 700,
+  maxWidth: "95%",
   marginTop: 20,
 };
 
-// Manual speaker button position
 const speakerPosition = {
   position: "absolute" as const,
   top: 16,
@@ -338,7 +492,7 @@ const speakerPosition = {
 };
 
 const flashcard = {
-  width: 700,
+  width: "100%",
   height: 400,
   backgroundColor: "white",
   borderRadius: 16,
@@ -355,6 +509,7 @@ const cardText = {
   fontSize: 30,
   textAlign: "center" as const,
   lineHeight: 1.3,
+  overflowWrap: "anywhere" as const,
 };
 
 const front = {
@@ -372,6 +527,8 @@ const back = {
 
 const buttonRow = {
   display: "flex",
+  justifyContent: "center",
+  flexWrap: "wrap" as const,
   gap: 15,
   marginTop: 30,
 };
@@ -386,8 +543,6 @@ const btn = {
   fontSize: 15,
   fontWeight: 600,
 };
-
-/* Progress Bar */
 
 const progressBarContainer = {
   width: "80%",
@@ -405,18 +560,21 @@ const progressBarFill = {
 };
 
 /* ===================== */
-/* TTS: BUBBLE TOGGLE    */
+/*   READING CONTROLS    */
 /* ===================== */
 
-// Positions the toggle above the progress bar
 const autoReadContainer = {
   width: "80%",
   display: "flex",
   justifyContent: "flex-end",
+  alignItems: "center",
+  flexWrap: "wrap" as const,
+  gap: 10,
   marginBottom: 12,
+  position: "relative" as const,
+  zIndex: 20,
 };
 
-// Outer light pink capsule
 const bubbleToggle = {
   position: "relative" as const,
   display: "inline-flex",
@@ -427,7 +585,6 @@ const bubbleToggle = {
   isolation: "isolate" as const,
 };
 
-// Animated purple bubble
 const activeBubble = {
   position: "absolute" as const,
   top: 5,
@@ -440,7 +597,6 @@ const activeBubble = {
   pointerEvents: "none" as const,
 };
 
-// Silent and Auto Read buttons
 const bubbleButton = {
   position: "relative" as const,
   zIndex: 1,

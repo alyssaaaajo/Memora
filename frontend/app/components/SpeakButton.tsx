@@ -1,25 +1,29 @@
-
 "use client";
 
 import { Volume2 } from "lucide-react";
-import { speakText } from "../../services/speechService";
+import {
+  speakText,
+  type VoiceGender,
+} from "../../services/speechService";
+
 import styles from "./speakButton.module.css";
 
 interface SpeakButtonProps {
   text: string;
+  voiceGender?: VoiceGender;
 }
 
 export default function SpeakButton({
   text,
+  voiceGender = "female",
 }: SpeakButtonProps) {
-
   const handleSpeak = (
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
     e.stopPropagation();
 
     try {
-      speakText(text);
+      speakText(text, voiceGender);
     } catch (error) {
       alert(
         error instanceof Error
