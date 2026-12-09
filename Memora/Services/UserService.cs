@@ -29,7 +29,7 @@ namespace Memora.Services
             };
 
             CollectionReference usersRef = _db.Collection("users");
-            await usersRef.Document(uid).SetAsync(newUser);
+            await usersRef.Document(uid).CreateAsync(newUser);
 
             return newUser;
         }

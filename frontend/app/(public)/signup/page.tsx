@@ -4,11 +4,17 @@ import { useState } from 'react';
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from 'next/navigation';
-import { auth, createUserWithEmailAndPassword } from '../../../initializeFirebase'; 
+import { auth, 
+  createUserWithEmailAndPassword,
+  googleProvider,
+  signInWithPopup,
+  signOut
+} from '../../../initializeFirebase'; 
 import { GraduationCap, School } from "lucide-react"; 
 import styles from '../auth.module.css'; 
 import { updateProfile } from "firebase/auth";
 import { validateEmail, validatePassword, validateUsername } from '../../../services/validation'; 
+import { FirebaseError } from "firebase/app";
 
 export default function SignUpPage() {
   const [username, setUsername] = useState('');
@@ -18,6 +24,7 @@ export default function SignUpPage() {
   const [role, setRole] = useState<'student' | 'teacher'>('student'); 
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const router = useRouter();
 
@@ -122,16 +129,134 @@ export default function SignUpPage() {
     }
   };
 
+  const handleGoogleSignUp = async () => {
+    setError(null);
+
+    setIsGoogleLoading(true);
+
+    try {
+      const result = await signInWithPopup(
+        auth,
+        googleProvider
+      );
+
+      const user = result.user;
+      const googleUsername =
+        username.trim() ||
+        user.displayName?.trim() ||
+        user.email?.split("@")[0] ||
+        "User";
+
+      if (!user.email) {
+        throw new Error("Google account email is unavailable.");
+      }
+
+      const idToken = await user.getIdToken();
+
+      // Check if the Memora profile already exists.
+      const existingResponse = await fetch(
+        `http://localhost:5261/api/users/${user.uid}`,
+        {
+          headers: {
+            Authorization: `Bearer ${idToken}`
+          }
+        }
+      );
+
+      if (existingResponse.ok) {
+        const existingUser = await existingResponse.json();
+        const existingRole = existingUser.role?.toUpperCase();
+
+        if (existingRole === "TEACHER") {
+          router.push("/teacher-dashboard");
+        } else if (existingRole === "STUDENT") {
+          router.push("/dashboard");
+        } else {
+          throw new Error("Invalid existing user role.");
+        }
+
+        return;
+      }
+
+      if (existingResponse.status !== 404) {
+        throw new Error("Unable to verify existing account.");
+      }
+
+      // Create a new Memora profile.
+      const response = await fetch(
+        "http://localhost:5261/api/users/create",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`
+          },
+          body: JSON.stringify({
+            username: googleUsername,
+            email: user.email,
+            role: role.toUpperCase(),
+            firebaseId: user.uid
+          })
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+
+        throw new Error(
+          data.message || "Failed to create Memora profile."
+        );
+      }
+
+      await updateProfile(user, {
+        displayName: googleUsername
+      });
+
+      router.push(
+        role === "teacher"
+          ? "/teacher-dashboard"
+          : "/dashboard"
+      );
+
+    } catch (err) {
+      if (auth.currentUser) {
+        await signOut(auth).catch(() => {});
+      }
+
+      if (err instanceof FirebaseError) {
+        if (err.code === "auth/popup-closed-by-user") {
+          setError("Google registration was cancelled.");
+        } else if (
+          err.code === "auth/account-exists-with-different-credential"
+        ) {
+          setError("Please use your original login method.");
+        } else {
+          setError("Google registration failed. Please try again.");
+        }
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Google registration failed."
+        );
+      }
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
   return (
     <div className={styles.layoutContainer}>
       <div className={styles.mainContent}>
         <div className={styles.pageWrapper}>
-          <div className={styles.authCard}>
+          <div className={`${styles.authCard} ${styles.signupCard}`}>
             
             {/* LEFT SIDE */}
             <div className={styles.formSection}>
               <form className={styles.formContainer} onSubmit={handleSignUp}>
-                <h2 style={{ color: '#4a1942', marginBottom: '0px' }}>Create Account</h2>
+                <h2 className={styles.signupHeading}>
+                  Create Account
+                </h2>
                 
                 {error && <p className={styles.error}>{error}</p>}
 
@@ -209,10 +334,47 @@ export default function SignUpPage() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
 
-                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '10px' }}>
-                  <button type="submit" className={styles.submitButton} disabled={isLoading}>
+                <div style={{ 
+                  display: 'flex', 
+                  justifyContent: 'center', 
+                  marginTop: '10px',
+                  width: '100%'
+                }}>
+                  <button
+                    type="submit"
+                    className={styles.signupSubmitButton}
+                    disabled={isLoading || isGoogleLoading}
+                  >
                     {isLoading ? "Creating..." : "Sign Up"}
                   </button>
+                </div>
+
+                <div className={styles.googleSection}>
+                  <div className={styles.authDivider}>
+                    <span>or register with</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={styles.googleButton}
+                    onClick={handleGoogleSignUp}
+                    disabled={isLoading || isGoogleLoading}
+                  >
+                    <Image
+                      src="/google.svg"
+                      alt=""
+                      width={20}
+                      height={20}
+                    />
+
+                    {isGoogleLoading
+                      ? "Connecting to Google..."
+                      : "Sign Up with Google"}
+                  </button>
+
+                  <p className={styles.googleHint}>
+                    Select your role to register with Google.
+                  </p>
                 </div>
 
                 <div style={{textAlign: 'center', marginTop: '5px', fontSize: '14px', color: '#555'}}>

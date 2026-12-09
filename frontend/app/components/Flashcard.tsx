@@ -15,6 +15,8 @@ import {
   stopSpeech,
   type VoiceGender,
 } from "../../services/speechService";
+import { auth } from "../../initializeFirebase";
+import AIExplanation from "./AIExplanation";
 
 interface Flashcard {
   id: string;
@@ -33,49 +35,52 @@ export default function FlashcardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Automatic reading mode
-  const [autoRead, setAutoRead] = useState(false);
+// Automatic reading mode
+const [autoRead, setAutoRead] = useState(false);
 
-  // Voice preference
-  const [voiceGender, setVoiceGender] =
-    useState<VoiceGender>("female");
+// Voice preference
+const [voiceGender, setVoiceGender] =
+  useState<VoiceGender>("female");
 
-  const touchStartX = useRef(0);
+// AI explanation reset
+const [studyVersion, setStudyVersion] = useState(0);
 
-  /** Load saved voice preference */
-  useEffect(() => {
-    try {
-      const savedVoice = localStorage.getItem(
-        "memora-voice-preference"
-      );
+const touchStartX = useRef(0);
 
-      if (
-        savedVoice === "male" ||
-        savedVoice === "female"
-      ) {
-        setVoiceGender(savedVoice);
-      }
-    } catch {
-      // Continue using the default preference
+/** Load saved voice preference */
+useEffect(() => {
+  try {
+    const savedVoice = localStorage.getItem(
+      "memora-voice-preference"
+    );
+
+    if (
+      savedVoice === "male" ||
+      savedVoice === "female"
+    ) {
+      setVoiceGender(savedVoice);
     }
-  }, []);
+  } catch {
+    // Continue using the default preference
+  }
+}, []);
 
-  /** Change and save voice preference */
-  const changeVoice = (gender: VoiceGender) => {
-    if (gender === voiceGender) return;
+/** Change and save voice preference */
+const changeVoice = (gender: VoiceGender) => {
+  if (gender === voiceGender) return;
 
-    stopSpeech();
-    setVoiceGender(gender);
+  stopSpeech();
+  setVoiceGender(gender);
 
-    try {
-      localStorage.setItem(
-        "memora-voice-preference",
-        gender
-      );
-    } catch {
-      // Voice selection still works for this session
-    }
-  };
+  try {
+    localStorage.setItem(
+      "memora-voice-preference",
+      gender
+    );
+  } catch {
+    // Voice selection still works for this session
+  }
+};
 
   /** Fetch flashcards and set information */
   useEffect(() => {
@@ -205,23 +210,27 @@ export default function FlashcardPage() {
   };
 
   /** Shuffle flashcards */
-  const shuffleCards = () => {
-    stopSpeech();
-    setFlipped(false);
-    setCurrent(0);
+  /** Shuffle flashcards */
+const shuffleCards = () => {
+  stopSpeech();
+  setFlipped(false);
+  setCurrent(0);
 
-    const shuffled = [...cards];
+  const shuffled = [...cards];
 
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
 
-      [shuffled[i], shuffled[j]] = [
-        shuffled[j],
-        shuffled[i],
-      ];
-    }
+    [shuffled[i], shuffled[j]] = [
+      shuffled[j],
+      shuffled[i],
+    ];
+  }
 
-    setCards(shuffled);
+  setCards(shuffled);
+
+  // Reset AI explanation after shuffling
+  setStudyVersion((prev) => prev + 1);
   };
 
   /** Flip flashcard */
@@ -455,6 +464,13 @@ export default function FlashcardPage() {
           Next ⟶
         </button>
       </div>
+
+      {/* GEMINI AI EXPLANATION */}
+      <AIExplanation
+        key={`${setId}-${current}-${currentCard.id}-${studyVersion}`}
+        term={currentCard.term}
+        definition={currentCard.definition}
+      />
     </div>
   );
 }
@@ -543,6 +559,8 @@ const btn = {
   fontSize: 15,
   fontWeight: 600,
 };
+
+/* Progress Bar */
 
 const progressBarContainer = {
   width: "80%",

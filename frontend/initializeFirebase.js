@@ -10,7 +10,9 @@ import {
   signInWithEmailAndPassword, 
   sendPasswordResetEmail,
   signOut,
-  onAuthStateChanged
+  onAuthStateChanged,
+  GoogleAuthProvider,
+  signInWithPopup,
 } from "firebase/auth";
 
 // needed for flashcards
@@ -39,6 +41,12 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+const googleProvider = new GoogleAuthProvider();
+
+googleProvider.setCustomParameters({
+  prompt: "select_account"
+});
+
 // --- 3. The custom 'signUp' function is REMOVED ---
 // Why? Because your SignUpPage now has to do two things:
 // 1. Create the user in Firebase Auth (client-side)
@@ -55,5 +63,7 @@ export {
   sendPasswordResetEmail,
   signOut,
   onAuthStateChanged,
-  API_BASE_URL
+  API_BASE_URL,
+  googleProvider,
+  signInWithPopup,
 };
