@@ -4,15 +4,22 @@ import { useState } from 'react';
 import Link from "next/link";
 import Image from "next/image"; 
 import { useRouter } from 'next/navigation';
-import { auth, signInWithEmailAndPassword } from '../../../initializeFirebase'; 
+import { auth, 
+  signInWithEmailAndPassword, 
+  googleProvider,
+  signInWithPopup,
+  signOut } from '../../../initializeFirebase'; 
 import { validateEmail } from '../../../services/validation';
 import styles from '../auth.module.css'; 
+
+import { FirebaseError } from "firebase/app";
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const router = useRouter();
 
@@ -72,6 +79,85 @@ export default function LoginPage() {
     }
   };
 
+  const handleGoogleLogin = async () => {
+    setError(null);
+    setIsGoogleLoading(true);
+
+    try {
+      const result = await signInWithPopup(
+        auth,
+        googleProvider
+      );
+
+      const user = result.user;
+      const idToken = await user.getIdToken();
+
+      const response = await fetch(
+        `http://localhost:5261/api/users/${user.uid}`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${idToken}`
+          }
+        }
+      );
+
+      if (response.status === 404) {
+        await signOut(auth);
+
+        setError(
+          "No Memora profile found. Please sign up with Google first."
+        );
+
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error("Unable to retrieve user profile.");
+      }
+
+      const userData = await response.json();
+      const role = userData.role?.toUpperCase();
+
+      if (role === "TEACHER") {
+        router.push("/teacher-dashboard");
+      } else if (role === "STUDENT") {
+        router.push("/dashboard");
+      } else {
+        throw new Error("Invalid user role.");
+      }
+
+    } catch (err) {
+      if (auth.currentUser) {
+        await signOut(auth).catch(() => {});
+      }
+
+      if (err instanceof FirebaseError) {
+        if (err.code === "auth/popup-closed-by-user") {
+          setError("Google sign-in was cancelled.");
+        } else if (
+          err.code === "auth/account-exists-with-different-credential"
+        ) {
+          setError(
+            "An account already exists. Please use your original login method."
+          );
+        } else if (err.code === "auth/popup-blocked") {
+          setError("Please allow popups in your browser.");
+        } else {
+          setError("Google sign-in failed. Please try again.");
+        }
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Google sign-in failed."
+        );
+      }
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
   return (
     <div className={styles.layoutContainer}>
       
@@ -104,8 +190,30 @@ export default function LoginPage() {
                   Forgot Password?
                 </Link>
                 
-                <button type="submit" className={styles.submitButton} disabled={isLoading}>
+                <button type="submit" className={styles.submitButton} disabled={isLoading || isGoogleLoading}>
                   {isLoading ? "Logging in..." : "Login"}
+                </button>
+
+                <div className={styles.authDivider}>
+                  <span>or continue with</span>
+                </div>
+
+                <button
+                  type="button"
+                  className={styles.googleButton}
+                  onClick={handleGoogleLogin}
+                  disabled={isLoading || isGoogleLoading}
+                >
+                  <Image
+                    src="/google.svg"
+                    alt=""
+                    width={20}
+                    height={20}
+                  />
+
+                  {isGoogleLoading
+                    ? "Connecting to Google..."
+                    : "Continue with Google"}
                 </button>
                 
                 <div style={{textAlign: 'center', marginTop: '20px', fontSize: '14px', color: '#555'}}>

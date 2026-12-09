@@ -1,0 +1,9 @@
+[35mControllers/AIController.cs[m[36m:[m[32m49[m[36m:[m                    .[1;31mVerifyIdTokenAsync[m(token);
+[35mControllers/ClassesController.cs[m[36m:[m[32m28[m[36m:[m                FirebaseToken decodedToken = await _auth.[1;31mVerifyIdTokenAsync[m(idToken);
+[35mControllers/FlashcardSetController.cs[m[36m:[m[32m32[m[36m:[m                    FirebaseToken decodedToken = await _auth.[1;31mVerifyIdTokenAsync[m(idToken);
+[35mControllers/FlashcardSetController.cs[m[36m:[m[32m72[m[36m:[m            var decoded = await FirebaseAuth.DefaultInstance.[1;31mVerifyIdTokenAsync[m(token);
+[35mControllers/FoldersControllers.cs[m[36m:[m[32m32[m[36m:[m                FirebaseToken decodedToken = await _auth.[1;31mVerifyIdTokenAsync[m(idToken);
+[35mControllers/UserControllers.cs[m[36m:[m[32m37[m[36m:[m                    .[1;31mVerifyIdTokenAsync[m(idToken);
+[35mControllers/UserControllers.cs[m[36m:[m[32m84[m[36m:[m                FirebaseToken decodedToken = await FirebaseAuth.DefaultInstance.[1;31mVerifyIdTokenAsync[m(idToken);
+[35mControllers/UserControllers.cs[m[36m:[m[32m112[m[36m:[m                FirebaseToken decodedToken = await FirebaseAuth.DefaultInstance.[1;31mVerifyIdTokenAsync[m(idToken);
+[35mControllers/UserControllers.cs[m[36m:[m[32m137[m[36m:[m                FirebaseToken decodedToken = await FirebaseAuth.DefaultInstance.[1;31mVerifyIdTokenAsync[m(idToken);

@@ -41,6 +41,33 @@ namespace Memora.Controllers
                     .GetUserAsync(decodedToken.Uid);
 
                 string uid = userRecord.Uid;
+                var existingUser = await _userService.GetUserAsync(uid);
+
+                if (existingUser != null)
+                {
+                    return Conflict(new
+                    {
+                        message = "User profile already exists."
+                    });
+                }
+
+                var role = request.Role.Trim().ToUpperInvariant();
+
+                if (role != "STUDENT" && role != "TEACHER")
+                {
+                    return BadRequest(new
+                    {
+                        message = "Invalid user role."
+                    });
+                }
+
+                if (string.IsNullOrWhiteSpace(request.Username))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Username is required."
+                    });
+                }
 
                 // 4. Security check – the email in request must match Firebase record
                 if (userRecord.Email.ToLower() != request.Email.ToLower())
@@ -53,7 +80,7 @@ namespace Memora.Controllers
                     uid,
                     request.Username,
                     userRecord.Email,
-                    request.Role
+                    role
                 );
 
                 return CreatedAtAction(nameof(GetUser), new { id = newUser.UserId }, newUser);

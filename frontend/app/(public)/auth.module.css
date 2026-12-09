@@ -35,6 +35,75 @@
   margin-bottom: 5px;
 }
 
+/* Google Authentication */
+
+.authDivider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: #777;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.authDivider::before,
+.authDivider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #ddd;
+}
+
+.googleButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  background: #fff;
+  color: #333;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.googleButton:hover:not(:disabled) {
+  background: #f5f5f5;
+}
+
+.googleButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.googleHint {
+  width: 100%;
+  font-size: 12px;
+  color: #777;
+  text-align: center;
+  margin: 0;
+}
+
+.googleSection {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  gap: 12px;
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+
 /* --- FORM SECTION --- */
 .formSection {
   flex: 1; 
@@ -191,4 +260,71 @@
   .logo {
     font-size: 1.5rem;
   }
+}
+
+.fullWidthButton {
+  width: 100%;
+  flex: 1;
+  min-height: 50px;
+}
+
+.signupSubmitButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 16px;
+  background-color: #cd6b6b;
+  color: white;
+  border: none;
+  border-radius: 30px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease;
+}
+
+.signupSubmitButton:hover:not(:disabled) {
+  background-color: #b85c5c;
+}
+
+.signupSubmitButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Signup container adjustment */
+
+.signupCard {
+  width: 90%;
+  max-width: 1000px;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 30px auto;
+  padding: 30px 40px;
+  box-sizing: border-box;
+  align-items: center;
+}
+
+.signupCard .formSection {
+  height: auto;
+  max-height: none;
+  padding: 0;
+  justify-content: center;
+}
+
+.signupCard .formContainer {
+  height: auto;
+  max-height: none;
+  gap: 10px;
+  padding: 0;
+}
+
+.signupHeading {
+  color: #4a1942;
+  margin: 0 0 12px 0;
+  font-weight: 700;
 }
